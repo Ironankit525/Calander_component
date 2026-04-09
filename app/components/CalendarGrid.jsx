@@ -1,5 +1,5 @@
 import { format, isSameMonth, isSameDay, isBefore } from 'date-fns';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import HoverPopup from './HoverPopup';
 import ActionPanel from './ActionPanel';
 
@@ -22,6 +22,7 @@ export default function CalendarGrid({
   dateFormat,
   // Range selection
   rangeMode,
+  setRangeMode,
   rangeSelection,
   setRangeSelection,
   hoverInfo,
@@ -44,20 +45,45 @@ export default function CalendarGrid({
   return (
     <div className="calendar-section">
       {/* Navigation Bar */}
-      <div className="calendar-nav">
-        <button className="nav-btn" onClick={handlePrevMonth} aria-label="Previous Month">
-          <ChevronLeft size={14} strokeWidth={3} />
-        </button>
-        <button
-          className={`today-badge ${isCurrentMonth ? 'disabled-badge' : ''}`}
-          onClick={isCurrentMonth ? undefined : handleToday}
-          disabled={isCurrentMonth}
-        >
-          {isCurrentMonth ? 'Today' : format(new Date(), 'd/M/yy')}
-        </button>
-        <button className="nav-btn" onClick={handleNextMonth} aria-label="Next Month">
-          <ChevronRight size={14} strokeWidth={3} />
-        </button>
+      <div 
+        className="calendar-nav"
+        style={{ justifyContent: 'space-between', width: '100%' }}
+      >
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button
+            className={`tool-btn ${rangeMode ? 'active-tool' : ''}`}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setRangeMode(!rangeMode);
+              setRangeSelection({ current: null, completed: [] });
+              setActiveActionDate(null);
+            }}
+            title="Range Mode"
+            style={
+              rangeMode 
+                ? { background: '#000', color: '#fff' } 
+                : { background: 'transparent', color: 'inherit' }
+            }
+          >
+            <CalendarDays size={18} />
+          </button>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button className="nav-btn" onClick={handlePrevMonth} aria-label="Previous Month">
+            <ChevronLeft size={14} strokeWidth={3} />
+          </button>
+          <button
+            className={`today-badge ${isCurrentMonth ? 'disabled-badge' : ''}`}
+            onClick={isCurrentMonth ? undefined : handleToday}
+            disabled={isCurrentMonth}
+          >
+            {isCurrentMonth ? 'Today' : format(new Date(), 'd/M/yy')}
+          </button>
+          <button className="nav-btn" onClick={handleNextMonth} aria-label="Next Month">
+            <ChevronRight size={14} strokeWidth={3} />
+          </button>
+        </div>
       </div>
 
       {/* Calendar Grid */}
@@ -91,33 +117,40 @@ export default function CalendarGrid({
           let isRangeEnd = false;
           let isRangeBetween = false;
 
-          if (rangeMode && rangeSelection.start) {
-            const checkStart = rangeSelection.start;
-            const checkEnd = rangeSelection.end || (hoverInfo.visible && hoverInfo.day ? hoverInfo.day : null);
-
-            if (checkEnd) {
-              let rStart = checkStart;
-              let rEnd = checkEnd;
-              if (isBefore(rEnd, rStart)) {
-                rStart = checkEnd;
-                rEnd = checkStart;
-              }
-
-              if (isSameDay(day, rStart)) isRangeStart = true;
-              if (isSameDay(day, rEnd)) isRangeEnd = true;
-
-              if (isSameDay(rStart, rEnd)) {
-                isRangeStart = true;
-                isRangeEnd = true;
-              } else {
-                if (isBefore(rStart, day) && isBefore(day, rEnd)) {
-                  isRangeBetween = true;
-                }
-              }
-            } else if (isSameDay(day, checkStart)) {
-              isRangeStart = true;
-              isRangeEnd = true; // when only start exists, it acts as a single circle until hovered
+          if (rangeMode) {
+            const allRanges = [...(rangeSelection.completed || [])];
+            if (rangeSelection.current?.start) {
+              allRanges.push({
+                start: rangeSelection.current.start,
+                end: rangeSelection.current.end || (hoverInfo.visible && hoverInfo.day ? hoverInfo.day : null)
+              });
             }
+
+            allRanges.forEach(range => {
+              if (range.end) {
+                let rStart = range.start;
+                let rEnd = range.end;
+                if (isBefore(rEnd, rStart)) {
+                  rStart = range.end;
+                  rEnd = range.start;
+                }
+
+                if (isSameDay(day, rStart)) isRangeStart = true;
+                if (isSameDay(day, rEnd)) isRangeEnd = true;
+
+                if (isSameDay(rStart, rEnd)) {
+                  isRangeStart = true;
+                  isRangeEnd = true;
+                } else {
+                  if (isBefore(rStart, day) && isBefore(day, rEnd)) {
+                    isRangeBetween = true;
+                  }
+                }
+              } else if (range.start && isSameDay(day, range.start)) {
+                isRangeStart = true;
+                isRangeEnd = true; // when only start exists, it acts as a single circle until hovered
+              }
+            });
           }
 
           if (isRangeBetween) className += ' range-between';
@@ -139,17 +172,20 @@ export default function CalendarGrid({
                 if (!isCrossed) {
                   setSelectedDate(day);
                   if (rangeMode) {
-                    if (!rangeSelection.start || (rangeSelection.start && rangeSelection.end)) {
-                      setRangeSelection({ start: day, end: null });
+                    if (!rangeSelection.current) {
+                      setRangeSelection(prev => ({ ...prev, current: { start: day, end: null } }));
                       setActiveActionDate(null);
                     } else {
-                      let newStart = rangeSelection.start;
+                      let newStart = rangeSelection.current.start;
                       let newEnd = day;
                       if (isBefore(newEnd, newStart)) {
                         newStart = day;
-                        newEnd = rangeSelection.start;
+                        newEnd = rangeSelection.current.start;
                       }
-                      setRangeSelection({ start: newStart, end: newEnd });
+                      setRangeSelection(prev => ({
+                        completed: [...(prev.completed || []), { start: newStart, end: newEnd }],
+                        current: null
+                      }));
                       setActiveActionDate(newEnd);
                       setActionView('menu');
                       setActionText('');

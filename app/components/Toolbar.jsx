@@ -29,17 +29,7 @@ export default function Toolbar({
       >
         <Smartphone size={18} fill={viewMode === 'mobile' ? 'currentColor' : 'none'} />
       </button>
-      <button
-        className={`tool-btn ${rangeMode ? 'active-tool' : ''}`}
-        onClick={() => {
-          setRangeMode(!rangeMode);
-          setRangeSelection({ start: null, end: null });
-          setActiveActionDate(null);
-        }}
-        title="Range Mode"
-      >
-        <CalendarDays size={18} />
-      </button>
+
       <button
         className="tool-btn"
         onClick={() => setIsDark(!isDark)}

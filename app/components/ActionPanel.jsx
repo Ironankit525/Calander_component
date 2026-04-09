@@ -141,10 +141,11 @@ export default function ActionPanel({
               onClick={() => {
                 setSchedule((prev) => {
                   let dateStrs = [format(day, 'yyyy-MM-dd')];
-                  if (rangeMode && rangeSelection.start && rangeSelection.end) {
+                  if (rangeMode && rangeSelection.completed?.length > 0) {
+                    const lastRange = rangeSelection.completed[rangeSelection.completed.length - 1];
                     dateStrs = eachDayOfInterval({
-                      start: rangeSelection.start,
-                      end: rangeSelection.end,
+                      start: lastRange.start,
+                      end: lastRange.end,
                     }).map((d) => format(d, 'yyyy-MM-dd'));
                   }
 
@@ -164,7 +165,6 @@ export default function ActionPanel({
                   return newState;
                 });
                 setActiveActionDate(null);
-                if (rangeMode) setRangeSelection({ start: null, end: null });
               }}
             >
               Save
@@ -173,7 +173,6 @@ export default function ActionPanel({
               className="cancel-btn"
               onClick={() => {
                 setActiveActionDate(null);
-                if (rangeMode) setRangeSelection({ start: null, end: null });
               }}
             >
               Close

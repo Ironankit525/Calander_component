@@ -38,7 +38,7 @@ function CalendarApp() {
 
   // ── Range selection ─────────────────────────────────────────────
   const [rangeMode, setRangeMode] = useState(false);
-  const [rangeSelection, setRangeSelection] = useState({ start: null, end: null });
+  const [rangeSelection, setRangeSelection] = useState({ current: null, completed: [] });
 
   // ── Hover ───────────────────────────────────────────────────────
   const [hoverInfo, setHoverInfo] = useState({ visible: false, x: 0, y: 0, dateStr: '', day: null });
@@ -256,6 +256,7 @@ function CalendarApp() {
           activeDayLabel={activeDayLabel}
           dateFormat="d"
           rangeMode={rangeMode}
+          setRangeMode={setRangeMode}
           rangeSelection={rangeSelection}
           setRangeSelection={setRangeSelection}
           hoverInfo={hoverInfo}
